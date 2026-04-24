@@ -1,0 +1,79 @@
+---
+title: "DataWranglingHW12"
+author: "TJ Cook"
+date: "4/23/2026"
+output: 
+  html_document:
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+require(readxl)
+require(tidyverse)
+require(duckdb)
+require(dbplyr)
+require(knitr)
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+#Loading the data
+
+```{r, tidy=TRUE}
+clean <- function(sheet_num) {read_excel("penguins.xlsx", sheet = sheet_num) %>% mutate(across(contains("_mm"), as.numeric), body_mass_g = as.numeric(body_mass_g))}
+
+sheet1 <- clean(1)
+sheet2 <- clean(2)
+sheet3 <- clean(3)
+
+#I used AI to help clean up because I couldn't figure out why it wasn't working
+#Question 1 complete
+```
+
+#Stacking the data
+
+```{r, tidy=TRUE}
+pen_comb <- bind_rows(sheet1, sheet2, sheet3)
+#Question 2 complete
+```
+
+#Scatterplot
+
+```{r, tidy=TRUE}
+ggplot(pen_comb, aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point() + facet_wrap(~island)
+#Question 3 complete
+```
+
+#Average Body Mass
+
+```{r, tidy=TRUE}
+kable(pen_comb %>% group_by(species) %>% summarize(avg_mass_g = mean(body_mass_g, na.rm = TRUE)))
+#Question 4 complete
+```
+
+#DuckDB Setup
+
+```{r, tidy=TRUE}
+con <- dbConnect(duckdb(), dbdir = ":memory:")
+dbWriteTable(con, "penguins_table", pen_comb)
+#Question 1&2 complete
+```
+
+#dbply Connection
+
+```{r, tidy=TRUE}
+pen_db <- tbl(con, "penguins_table")
+#Question 3 complete
+```
+
+#Database Query
+
+```{r, tidy=TRUE}
+final_query <- pen_db %>% group_by(species) %>% summarize(avg_mass_g = mean(body_mass_g, na.rm = TRUE))
+
+show_query(final_query)
+
+final_query %>% collect() %>% kable()
+
+dbDisconnect(con, shutdown = TRUE)
+#Question 4 complete
+```
